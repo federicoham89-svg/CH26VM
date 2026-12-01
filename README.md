@@ -1,37 +1,165 @@
-1. Creación de la Máquina Virtual
-Se creó una máquina virtual Windows 11 utilizando Oracle VirtualBox como plataforma de virtualización. La virtualización permite disponer de entornos aislados para pruebas y aprendizaje sin afectar al sistema operativo anfitrión.
+# Pre-Entrega 6: Auditoría de una Conexión Insegura
 
-2. Configuración de Red en Modo NAT
-Se configuró el adaptador de red en modo NAT. Esta configuración permite el acceso a Internet desde la máquina virtual manteniendo el aislamiento respecto de la red local, reduciendo la superficie de exposición.
+## Introducción
 
- <img width="1587" height="877" alt="Red NAT" src="https://github.com/user-attachments/assets/871e2acc-a047-4081-ace4-965c0149f963" />
- 
- 3. Instalación del Sistema Operativo
-Se realizó la instalación de Windows 11 utilizando una imagen ISO oficial. Una vez completada la instalación se verificó el correcto inicio y funcionamiento del sistema operativo.
+El objetivo de esta actividad fue analizar una conexión web sin cifrado para comprender qué información puede quedar expuesta durante la navegación en redes públicas.
 
-4. Configuración de Usuarios
-Se configuró la cuenta LOCAL1 con privilegios administrativos para tareas de mantenimiento y configuración. Asimismo, se creó la cuenta Alumno2026 como usuario con privilegios limitados, aplicando el principio de mínimo privilegio.
+Para ello se utilizó el sitio NeverSSL y las herramientas de desarrollador del navegador, observando los datos transmitidos en una solicitud HTTP y evaluando los riesgos asociados a este tipo de comunicación.
 
- <img width="1007" height="837" alt="Local1 administrador" src="https://github.com/user-attachments/assets/fc871d1e-ddfc-45ac-ba9b-412ba038567f" />
- <img width="1008" height="842" alt="Alumno2026 local standar" src="https://github.com/user-attachments/assets/a5aa73ac-af72-4638-ba61-e77aac4d9e17" />
- 
- . Actualización del Sistema Operativo
-Se ejecutó Windows Update hasta alcanzar el estado “Todo está actualizado”. Esta acción permite incorporar correcciones de seguridad, mejoras de estabilidad y mitigación de vulnerabilidades conocidas.
+---
 
- <img width="1003" height="771" alt="WU actualizado" src="https://github.com/user-attachments/assets/51945a59-7e06-4ea9-a21a-24a6ba76f73a" />
- 
- 6. Instalación de VirtualBox Guest Additions
-Se instalaron las Oracle VirtualBox Guest Additions para mejorar la integración entre el sistema anfitrión y el sistema invitado. Entre los beneficios obtenidos se incluyen integración del ratón, resolución dinámica y mejor experiencia de usuario.
- 
- 7. Snapshot Hardening Inicial
-Se creó una instantánea denominada Hardening Inicial para preservar un estado estable y seguro del entorno virtual, permitiendo una recuperación rápida ante incidencias o cambios no deseados.
+## Sitio Analizado
 
- <img width="1579" height="881" alt="historial de snpashots co hardening inicial" src="https://github.com/user-attachments/assets/2716e9f1-7ded-4f7c-a1f2-fe7dc3b71be2" />
- 
-Conclusiones
-Durante la práctica se implementó correctamente una máquina virtual Windows 11 utilizando Oracle VirtualBox. Se configuró la conectividad mediante NAT, se instalaron las actualizaciones de seguridad disponibles, se creó una cuenta administradora y una cuenta con privilegios limitados, se instalaron las Guest Additions y se generó una instantánea de recuperación denominada Hardening Inicial. Como resultado se obtuvo una máquina virtual estable, actualizada y preparada para futuras prácticas de ciberseguridad. Cabe destacar que la red se establecera como interna y solaente se modificará a NAT en casos requeridos para dichas practicas. Esto disminuye el riesgo de accesos indeseados o la creacion de puentes a la maquina real(host) que comprometan la integridad de mis activos primordiales.
+**Sitio web:** http://neverssl.com
+
+**Herramienta utilizada:**
+- Microsoft Edge
+- Herramientas de Desarrollador (F12)
+- Pestaña Network / Red
+
+---
+
+## Evidencia Observada
+
+### Protocolo utilizado
+
+La comunicación utiliza el protocolo **HTTP**, el cual no cifra la información transmitida entre el navegador y el servidor.
+
+Esto significa que los datos viajan en texto legible y podrían ser interceptados por terceros conectados a la misma red.
+
+### Datos identificados
+
+Durante el análisis de la solicitud se observaron los siguientes elementos:
+
+- URL solicitada:
+  `http://finesplendidshinyrain.neverssl.com/online`
+
+- Método HTTP:
+  `GET`
+
+- Código de estado:
+  `301 Moved Permanently`
+
+- Dirección remota:
+  `34.223.124.45:80`
+
+- Host:
+  `finesplendidshinyrain.neverssl.com`
+
+### Encabezados observados
+
+#### Headers de solicitud
+
+- Accept
+- Accept-Encoding
+- Accept-Language
+- Connection
+- Host
+- Referer
+- Upgrade-Insecure-Requests
+- User-Agent
+
+#### Headers de respuesta
+
+- Connection
+- Content-Length
+- Content-Type
+- Date
+- Keep-Alive
+- Location
+- Server
+
+### Captura de Evidencia
 
 
+<img width="1894" height="961" alt="image png" src="https://github.com/user-attachments/assets/fc3bb8f4-037a-4ff2-ab88-c35c8eaead20" />
 
+**Figura 1.** Solicitud HTTP analizada mediante las herramientas de desarrollador del navegador.
 
+<img width="1272" height="865" alt="image png (1)" src="https://github.com/user-attachments/assets/b2365cec-a1ce-493e-8f2d-06adc04233cf" />
 
+**Figura 2.** Se visualiza el método GET, el código de estado, URL de solicitud completa. En la sección de Request Headers, podemos encontrar
+el campo User Agent, donde se indica los distintos motores de busqueda que soporta la URL solicitada.
+
+---
+
+## Riesgos Identificados
+
+La utilización de HTTP en una red pública presenta varios riesgos de seguridad:
+
+### Sniffing
+
+Un atacante conectado a la misma red puede capturar y analizar el tráfico intercambiado entre el usuario y el servidor.
+
+### Ataque Man-in-the-Middle (MITM)
+
+Un tercero puede interceptar la comunicación haciéndose pasar por el router o por el servidor legítimo.
+
+### Red Gemela (Evil Twin)
+
+Un atacante puede crear una red Wi-Fi falsa con apariencia legítima para engañar a los usuarios y capturar su información.
+
+### Exposición de Información
+
+Al no existir cifrado, pueden quedar visibles:
+
+- URLs visitadas.
+- Cabeceras HTTP.
+- Datos de navegación.
+- Información del navegador y sistema operativo.
+- Contenido transmitido por aplicaciones mal configuradas.
+
+---
+
+## Uso de una VPN
+
+Una VPN (Virtual Private Network) crea un túnel cifrado entre el dispositivo y un servidor remoto.
+
+### Beneficios
+
+- Protege el tráfico frente a usuarios conectados a la misma red.
+- Oculta la dirección IP pública real.
+- Reduce el riesgo de espionaje en redes Wi-Fi públicas.
+- Impide que terceros puedan inspeccionar fácilmente el contenido de las comunicaciones.
+
+### Limitaciones
+
+- No proporciona anonimato absoluto.
+- Si el usuario inicia sesión en una cuenta personal, sigue siendo identificable.
+- La seguridad depende de la confiabilidad del proveedor VPN.
+
+---
+
+## HTTP vs HTTPS
+
+| HTTP | HTTPS |
+|--------|--------|
+| No cifra la información | Cifra la información |
+| Mayor exposición a ataques | Mayor protección |
+| Permite inspección del tráfico | Protege los datos en tránsito |
+| Utiliza puerto 80 | Utiliza puerto 443 |
+
+HTTPS reduce significativamente los riesgos de interceptación al proteger la información mediante cifrado TLS.
+
+---
+
+## Tres Reglas de Oro para Redes Wi‑Fi Públicas
+
+1. Utilizar una VPN al conectarse a redes abiertas.
+2. Verificar siempre que los sitios utilicen HTTPS antes de introducir información sensible.
+3. Evitar realizar operaciones bancarias o compartir datos personales en redes públicas sin protección adicional.
+
+---
+
+## Conclusión
+
+La práctica permitió comprobar que una conexión HTTP expone información relevante sobre la navegación del usuario. A través de las herramientas de desarrollador fue posible observar datos como la URL, el host, los encabezados y otros metadatos de la comunicación.
+
+Asimismo, se evidenció la importancia de utilizar HTTPS y VPN para proteger la confidencialidad de la información cuando se navega en redes Wi‑Fi públicas, reduciendo el riesgo de interceptación y ataques por parte de terceros.
+
+---
+
+**Alumno:** Federico Javier Ham  
+**Curso:** Ciberseguridad  
+**Módulo:** Seguridad en la Web y Conectividad  
+**Actividad:** Pre-Entrega 6 - Auditoría de una Conexión Insegura
